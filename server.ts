@@ -992,6 +992,42 @@ async function startServer() {
     }
   });
 
+  // Create Additional Admin Account (Authenticated Admin Only)
+  app.post('/api/admin/admins', requireAdminAuth, (req, res) => {
+    try {
+      const username = String(req.body.username ?? '').trim();
+      const email = String(req.body.email ?? '').trim().toLowerCase();
+      const password = String(req.body.password ?? '');
+
+      if (!username || password.length < 8) {
+        return res.status(400).json({ error: 'اسم المستخدم وكلمة المرور (8 أحرف فأكثر) مطلوبان' });
+      }
+      if (email && !isValidEmail(email)) {
+        return res.status(400).json({ error: 'صيغة البريد الإلكتروني غير صحيحة' });
+      }
+
+      const existing = db.prepare('SELECT id FROM admins WHERE username = ?').get(username);
+      if (existing) {
+        return res.status(409).json({ error: 'اسم مستخدم المدير مسجل مسبقاً' });
+      }
+
+      const info = db
+        .prepare('INSERT INTO admins (username, email, password_hash) VALUES (?, ?, ?)')
+        .run(username, email, hashPassword(password));
+
+      return res.status(201).json({
+        admin: {
+          id: Number(info.lastInsertRowid),
+          username,
+          email,
+        },
+      });
+    } catch (error) {
+      console.error('Create admin error:', error);
+      return res.status(500).json({ error: 'تعذر إنشاء حساب المدير' });
+    }
+  });
+
   // Protected Admin Dashboard Data
   app.get('/api/admin/dashboard', requireAdminAuth, (_req, res) => {
     try {

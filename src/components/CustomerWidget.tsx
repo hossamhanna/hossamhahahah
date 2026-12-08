@@ -1,4 +1,4 @@
-import { MessageCircle, X } from 'lucide-react';
+import { MessageCircle, UserRound, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface CustomerWidgetProps {
@@ -22,13 +22,23 @@ export function CustomerWidget({ whatsappUrl }: CustomerWidgetProps) {
   return (
     <div className="fixed bottom-4 start-4 z-30 flex flex-col items-start gap-2.5 pointer-events-none">
       {greetingVisible && !dismissed && (
-        <div className="pointer-events-auto max-w-[260px] bg-white border border-[#E2D7C5] rounded-2xl p-3.5 shadow-lg text-xs text-[#111111]">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-bold text-[#111111]">خدمة عملاء وَقَــــار</p>
-              <p className="text-[#6B5B4E] mt-1 leading-relaxed">
-                أهلاً بك! يسعدنا مساعدتك في اختيار المقاس أو الاستفسار عن التوصيل لمحافظتك.
+        <div className="pointer-events-auto max-w-[275px] bg-white dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-2xl p-3.5 shadow-xl text-xs text-[#111111] dark:text-[#FAF7F2]">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-full bg-[#128C7E]/15 text-[#128C7E] dark:text-[#25D366] flex items-center justify-center shrink-0">
+              <UserRound className="h-5 w-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-[#111111] dark:text-[#FAF7F2] leading-snug">
+                👋 يا هلا فيك! كيف نقدر نساعدك؟
               </p>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-block text-[11px] font-bold text-[#128C7E] dark:text-[#25D366] hover:underline"
+              >
+                تواصل مع خدمة عملاء وَقَــــار
+              </a>
             </div>
             <button
               type="button"
@@ -37,19 +47,11 @@ export function CustomerWidget({ whatsappUrl }: CustomerWidgetProps) {
                 setGreetingVisible(false);
               }}
               aria-label="إغلاق رسالة الترحيب"
-              className="p-1 text-[#6B5B4E] hover:text-[#111111]"
+              className="p-1 text-[#6B5B4E] dark:text-[#EFE8DC]/70 hover:text-[#111111] dark:hover:text-white self-start"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-bold text-[#128C7E] hover:underline"
-          >
-            تحدث معنا عبر واتساب
-          </a>
         </div>
       )}
 
@@ -57,8 +59,8 @@ export function CustomerWidget({ whatsappUrl }: CustomerWidgetProps) {
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="التواصل الفوري عبر واتساب"
-        className="pointer-events-auto h-12 w-12 rounded-full bg-[#25D366] text-white shadow-lg flex items-center justify-center hover:scale-105 transition-transform focus-visible:outline-2 focus-visible:outline-[#111111]"
+        aria-label="واتساب"
+        className="pointer-events-auto relative h-13 w-13 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center hover:scale-105 transition-transform focus-visible:outline-2 focus-visible:outline-[#111111]"
       >
         <MessageCircle className="h-6 w-6" />
       </a>

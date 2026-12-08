@@ -16,6 +16,14 @@ interface CheckoutModalProps {
   onOrderConfirmed: (order: OrderRecord) => void;
 }
 
+function formatYemenLocal(raw: string): string {
+  const digits = raw.replace(/[^\d]/g, '');
+  if (digits.startsWith('967')) {
+    return digits.slice(3, 12);
+  }
+  return digits.slice(0, 9);
+}
+
 export function CheckoutModal({
   open,
   onClose,
@@ -46,7 +54,7 @@ export function CheckoutModal({
     if (user) {
       setFirstName(user.first_name);
       setLastName(user.last_name);
-      setPhone(user.phone);
+      setPhone(formatYemenLocal(user.phone));
     }
     if (governorates.length > 0 && !governorate) {
       setGovernorate(governorates[0].name_ar);
@@ -77,6 +85,11 @@ export function CheckoutModal({
     e.preventDefault();
     if (!token) return;
     setError('');
+    const local = formatYemenLocal(phone);
+    if (local.length < 9) {
+      setError('يرجى إدخال رقم هاتف يمني مكون من 9 أرقام بعد مفتاح الدولة +967');
+      return;
+    }
     setBusy(true);
     try {
       const res = await apiRequest<{ order: OrderRecord }>('/api/orders', {
@@ -85,7 +98,7 @@ export function CheckoutModal({
         body: {
           first_name: firstName,
           last_name: lastName,
-          phone,
+          phone: `+967${local}`,
           governorate,
           city,
           address_details: addressDetails,
@@ -103,13 +116,13 @@ export function CheckoutModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#FAF7F2] border border-[#E2D7C5] rounded-2xl p-6 sm:p-8 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl">
         <button
           type="button"
           onClick={onClose}
           aria-label="إغلاق إتمام الطلب"
-          className="absolute top-4 end-4 p-2 rounded-full border border-[#E2D7C5] bg-white text-[#111111]"
+          className="absolute top-4 end-4 p-2 rounded-full border border-[#E2D7C5] dark:border-white/15 bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2]"
         >
           <X className="h-4 w-4" />
         </button>
@@ -119,17 +132,20 @@ export function CheckoutModal({
             <div className="mx-auto h-14 w-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
               <CheckCircle2 className="h-8 w-8" />
             </div>
-            <h2 className="font-display text-2xl font-bold text-[#111111]">تم تسجيل طلبك بنجاح</h2>
-            <p className="text-sm text-[#3B2B20]">
-              رقم الطلب الخاص بك: <span className="font-bold tabular-nums text-[#111111]">{confirmedOrder.order_number}</span>
+            <h2 className="font-display text-2xl font-bold text-[#111111] dark:text-[#FAF7F2]">تم تسجيل طلبك بنجاح</h2>
+            <p className="text-sm text-[#3B2B20] dark:text-[#EFE8DC]">
+              رقم الطلب الخاص بك:{' '}
+              <span className="font-bold tabular-nums text-[#111111] dark:text-[#C6A15B]">
+                {confirmedOrder.order_number}
+              </span>
             </p>
-            <p className="text-xs text-[#6B5B4E]">
+            <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70">
               تم حفظ الطلب في قاعدة بيانات المتجر بنجاح. يمكنك متابعة حالته مباشرة من قسم تتبع الطلبات.
             </p>
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-3 rounded-xl bg-[#111111] text-[#FAF7F2] text-sm font-semibold hover:bg-[#3B2B20]"
+              className="px-6 py-3 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-sm font-semibold"
             >
               عرض تفاصيل وتتبع الطلب
             </button>
@@ -137,14 +153,14 @@ export function CheckoutModal({
         ) : (
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <h2 className="font-display text-2xl font-bold text-[#111111]">إتمام الطلب والتوصيل</h2>
-              <p className="text-xs text-[#6B5B4E] mt-1">
+              <h2 className="font-display text-2xl font-bold text-[#111111] dark:text-[#FAF7F2]">إتمام الطلب والتوصيل</h2>
+              <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 mt-1">
                 توصيل من تعز إلى جميع محافظات الجمهورية اليمنية · الدفع عند الاستلام متاح.
               </p>
             </div>
 
             {error && (
-              <div className="flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-800">
+              <div className="flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-800 p-3 text-xs text-red-800 dark:text-red-200">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
@@ -152,41 +168,51 @@ export function CheckoutModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">الاسم الأول</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">الاسم الأول</label>
                 <input
                   type="text"
                   required
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">اسم العائلة</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">اسم العائلة</label>
                 <input
                   type="text"
                   required
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#111111] mb-1">رقم الهاتف للتواصل</label>
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
-              />
+              <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">
+                رقم الهاتف للتواصل (اليمن +967)
+              </label>
+              <div className="flex items-center overflow-hidden rounded-xl border border-[#E2D7C5] dark:border-white/15 bg-white dark:bg-[#111111]" dir="ltr">
+                <span className="px-3 py-2.5 text-xs font-bold tabular-nums bg-[#EFE8DC] dark:bg-white/10 text-[#111111] dark:text-[#C6A15B] border-r border-[#E2D7C5] dark:border-white/15 shrink-0">
+                  🇾🇪 +967
+                </span>
+                <input
+                  type="tel"
+                  required
+                  inputMode="numeric"
+                  maxLength={9}
+                  value={phone}
+                  onChange={(e) => setPhone(formatYemenLocal(e.target.value))}
+                  placeholder="775959064"
+                  className="w-full px-3 py-2.5 text-sm bg-transparent text-[#111111] dark:text-[#FAF7F2] tabular-nums focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">المحافظة</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">المحافظة</label>
                 <select
                   value={governorate}
                   onChange={(e) => {
@@ -195,7 +221,7 @@ export function CheckoutModal({
                     const found = governorates.find((g) => g.name_ar === nextGov);
                     setCity(found?.cities[0] ?? '');
                   }}
-                  className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 >
                   {governorates.map((g) => (
                     <option key={g.id} value={g.name_ar}>
@@ -205,11 +231,13 @@ export function CheckoutModal({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">المدينة / المديرية</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">
+                  المدينة / المديرية
+                </label>
                 <select
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 >
                   {cities.map((c) => (
                     <option key={c} value={c}>
@@ -221,33 +249,35 @@ export function CheckoutModal({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#111111] mb-1">العنوان بالتفصيل</label>
+              <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">العنوان بالتفصيل</label>
               <input
                 type="text"
                 required
                 value={addressDetails}
                 onChange={(e) => setAddressDetails(e.target.value)}
                 placeholder="الحي، الشارع، أقرب معلم بارز..."
-                className="w-full px-3 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                className="w-full px-3 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#111111] mb-1">ملاحظات إضافية (اختياري)</label>
+              <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">
+                ملاحظات إضافية (اختياري)
+              </label>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
               />
             </div>
 
-            <div className="p-4 rounded-xl bg-white border border-[#E2D7C5] space-y-2 text-xs">
-              <p className="font-bold text-[#111111] mb-2">ملخص المنتجات ({items.length})</p>
+            <div className="p-4 rounded-xl bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 space-y-2 text-xs">
+              <p className="font-bold text-[#111111] dark:text-[#FAF7F2] mb-2">ملخص المنتجات ({items.length})</p>
               {items.map((item) => {
                 const unit = item.discount_price && item.discount_price < item.price ? item.discount_price : item.price;
                 return (
-                  <div key={item.id} className="flex justify-between text-[#3B2B20]">
+                  <div key={item.id} className="flex justify-between text-[#3B2B20] dark:text-[#EFE8DC]">
                     <span className="truncate max-w-[70%]">
                       {item.name_ar} × {item.quantity}
                     </span>
@@ -257,19 +287,21 @@ export function CheckoutModal({
                   </div>
                 );
               })}
-              <div className="pt-2 border-t border-[#EFE8DC] flex justify-between text-[#6B5B4E]">
+              <div className="pt-2 border-t border-[#EFE8DC] dark:border-white/10 flex justify-between text-[#6B5B4E] dark:text-[#EFE8DC]/70">
                 <span>تكلفة التوصيل ({governorate})</span>
                 <span className="tabular-nums">{formatCurrency(deliveryFee, currency)}</span>
               </div>
               {couponDiscount > 0 && (
-                <div className="flex justify-between text-emerald-700">
+                <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
                   <span>خصم الكوبون ({promoCode})</span>
                   <span className="tabular-nums">-{formatCurrency(couponDiscount, currency)}</span>
                 </div>
               )}
-              <div className="pt-2 border-t border-[#EFE8DC] flex justify-between text-sm font-bold text-[#111111]">
+              <div className="pt-2 border-t border-[#EFE8DC] dark:border-white/10 flex justify-between text-sm font-bold text-[#111111] dark:text-[#FAF7F2]">
                 <span>الإجمالي النهائي</span>
-                <span className="tabular-nums text-[#A6823F]">{formatCurrency(grandTotal, currency)}</span>
+                <span className="tabular-nums text-[#A6823F] dark:text-[#C6A15B]">
+                  {formatCurrency(grandTotal, currency)}
+                </span>
               </div>
             </div>
 

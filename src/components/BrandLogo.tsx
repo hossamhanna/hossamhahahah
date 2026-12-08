@@ -25,7 +25,7 @@ export function BrandLogo({ logoUrl, onLogoClick, variant = 'light' }: BrandLogo
         pulse ? 'scale-95' : 'hover:scale-[1.01] active:scale-95'
       }`}
     >
-      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#C6A15B]/50 bg-[#111111] shadow-sm">
+      <div className="waqar-logo-shine relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-[#C6A15B]/70 bg-[#111111] shadow-[0_0_16px_rgba(198,161,91,0.35)]">
         {!imgError && logoUrl ? (
           <img
             src={logoUrl}
@@ -43,7 +43,7 @@ export function BrandLogo({ logoUrl, onLogoClick, variant = 'light' }: BrandLogo
       <div className="flex flex-col items-start leading-none whitespace-nowrap">
         <span
           className={`font-display text-lg sm:text-xl font-bold tracking-wide ${
-            variant === 'dark' ? 'text-[#FAF7F2]' : 'text-[#111111]'
+            variant === 'dark' ? 'text-[#FAF7F2]' : 'text-[#111111] dark:text-[#FAF7F2]'
           }`}
         >
           وَقَــــار <span className="text-[#C6A15B] font-semibold text-base">WAQAR</span>

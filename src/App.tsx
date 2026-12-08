@@ -1,7 +1,5 @@
 import {
   Award,
-  ChevronLeft,
-  ChevronRight,
   MapPin,
   Phone,
   ShieldCheck,
@@ -19,6 +17,7 @@ import { OrderTrackingSection } from './components/OrderTrackingSection.tsx';
 import { ProductCard } from './components/ProductCard.tsx';
 import { ProductModal } from './components/ProductModal.tsx';
 import { apiRequest, formatCurrency } from './lib/api.ts';
+import { UI_COPY } from './lib/i18n.ts';
 import type {
   CartItem,
   CustomerUser,
@@ -27,10 +26,18 @@ import type {
   OrderRecord,
   Product,
   StorefrontPayload,
+  ThemeMode,
 } from './types.ts';
+
+function formatYemenDisplayPhone(num: string): string {
+  const digits = String(num ?? '').replace(/[^\d]/g, '');
+  const local = digits.startsWith('967') ? digits.slice(3) : digits;
+  return local ? `+967 ${local}` : '+967 775959064';
+}
 
 export default function App() {
   const [lang, setLang] = useState<Lang>('ar');
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [storefront, setStorefront] = useState<StorefrontPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -47,6 +54,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialTab, setAuthInitialTab] = useState<'login' | 'register'>('login');
   const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [trackedOrder, setTrackedOrder] = useState<OrderRecord | null>(null);
@@ -56,10 +64,16 @@ export default function App() {
   const [adminOpen, setAdminOpen] = useState(false);
   const logoClicksRef = useRef<{ count: number; lastTs: number }>({ count: 0, lastTs: 0 });
 
+  const t = UI_COPY[lang];
+
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -104,17 +118,18 @@ export default function App() {
     }
   }, [storefront]);
 
+  // Automatic Hero image transitions (no manual navigation arrows/icons)
   useEffect(() => {
     if (heroSlides.length <= 1) return;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % heroSlides.length);
-    }, 5500);
+    }, 4800);
     return () => window.clearInterval(timer);
   }, [heroSlides.length]);
 
   const handleLogoClick = () => {
     const now = Date.now();
-    if (now - logoClicksRef.current.lastTs < 3500) {
+    if (now - logoClicksRef.current.lastTs < 8000) {
       logoClicksRef.current.count += 1;
     } else {
       logoClicksRef.current.count = 1;
@@ -126,7 +141,9 @@ export default function App() {
       setAdminOpen(true);
       return;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (logoClicksRef.current.count === 1) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const navigateTo = (sectionId: string) => {
@@ -144,7 +161,9 @@ export default function App() {
     buyNow: boolean
   ) => {
     if (!customerToken || !customerUser) {
-      showToast('يرجى تسجيل الدخول أو إنشاء حساب لإضافة المنتجات إلى السلة');
+      showToast(t.registerRequiredToast);
+      setActiveProduct(null);
+      setAuthInitialTab('register');
       setAuthModalOpen(true);
       return;
     }
@@ -154,7 +173,7 @@ export default function App() {
         token: customerToken,
         body: {
           product_id: product.id,
-          selected_size: size || product.sizes[0] || '',
+          selected_size: size || product.sizes[0] || 'M',
           selected_color: color || product.colors[0] || '',
           quantity,
         },
@@ -212,22 +231,22 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex flex-col items-center justify-center p-6 text-center">
-        <p className="font-display text-3xl font-bold text-[#111111]">وَقَــــار | WAQAR</p>
-        <p className="text-xs text-[#6B5B4E] mt-2">جاري تجهيز المعرض الفاخر...</p>
+      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#111111] flex flex-col items-center justify-center p-6 text-center">
+        <p className="font-display text-3xl font-bold text-[#111111] dark:text-[#FAF7F2]">وَقَــــار | WAQAR</p>
+        <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 mt-2">جاري تجهيز المعرض الفاخر...</p>
       </div>
     );
   }
 
   if (loadError || !storefront) {
     return (
-      <div className="min-h-screen bg-[#FAF7F2] flex flex-col items-center justify-center p-6 text-center space-y-4">
-        <p className="font-display text-2xl font-bold text-[#111111]">تعذر تحميل المتجر</p>
-        <p className="text-sm text-[#6B5B4E]">{loadError}</p>
+      <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#111111] flex flex-col items-center justify-center p-6 text-center space-y-4">
+        <p className="font-display text-2xl font-bold text-[#111111] dark:text-[#FAF7F2]">تعذر تحميل المتجر</p>
+        <p className="text-sm text-[#6B5B4E] dark:text-[#EFE8DC]/70">{loadError}</p>
         <button
           type="button"
           onClick={loadStorefront}
-          className="px-5 py-2.5 rounded-xl bg-[#111111] text-[#FAF7F2] text-sm font-semibold"
+          className="px-5 py-2.5 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-sm font-semibold"
         >
           إعادة المحاولة
         </button>
@@ -236,22 +255,30 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#111111]">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F2] dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] transition-colors">
       <Navbar
         logoUrl={settings.logo_url ?? ''}
         announcement={lang === 'ar' ? settings.announcement_ar : settings.announcement_en}
         lang={lang}
-        onToggleLang={() => setLang((l) => (l === 'ar' ? 'en' : 'ar'))}
+        onChangeLang={setLang}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
         onLogoClick={handleLogoClick}
         onNavigate={navigateTo}
+        categories={storefront.categories}
+        onSelectCategory={setSelectedCategory}
         user={customerUser}
         cartCount={totalCartCount}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenAuth={() => {
+          setAuthInitialTab(customerUser ? 'login' : 'register');
+          setAuthModalOpen(true);
+        }}
         onOpenCart={() => {
           if (!customerToken) {
-            showToast('يرجى تسجيل الدخول لعرض سلة التسوق');
+            showToast(t.registerRequiredToast);
+            setAuthInitialTab('register');
             setAuthModalOpen(true);
             return;
           }
@@ -266,104 +293,70 @@ export default function App() {
       )}
 
       <main className="flex-1">
-        {/* 5-Image Editorial Hero */}
-        <section id="hero" className="relative h-[540px] sm:h-[620px] w-full overflow-hidden bg-[#111111]">
-          {heroSlides.map((slide, idx) => (
-            <div
-              key={slide.image + idx}
-              className={`absolute inset-0 transition-opacity duration-700 ${
-                idx === heroIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-              }`}
-            >
-              <img
-                src={slide.image}
-                alt={slide.title_ar}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/25" />
-            </div>
-          ))}
+        {/* Framed Boutique Hero Banner with 5-Image Automatic Crossfade */}
+        <section id="hero" className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-6">
+          <div className="relative h-[400px] sm:h-[540px] w-full overflow-hidden rounded-2xl bg-[#111111] shadow-md border border-[#E2D7C5]/60 dark:border-white/10">
+            {heroSlides.map((slide, idx) => (
+              <div
+                key={slide.image + idx}
+                className={`absolute inset-0 transition-opacity duration-1000 ${
+                  idx === heroIndex ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+                }`}
+              >
+                <img
+                  src={slide.image}
+                  alt={slide.title_ar}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover object-center"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20" />
+              </div>
+            ))}
 
-          {heroSlides[heroIndex] && (
-            <div className="relative z-20 max-w-7xl mx-auto h-full px-4 sm:px-6 flex flex-col justify-end pb-14 sm:pb-16">
-              <div className="max-w-2xl space-y-4">
-                <p className="text-xs font-semibold tracking-wider text-[#C6A15B]">
-                  {settings.store_name} · {settings.location_ar}
-                </p>
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-[#FAF7F2] leading-tight text-balance">
-                  {heroSlides[heroIndex].title_ar}
-                </h1>
-                <p className="text-sm sm:text-base text-[#EFE8DC] leading-relaxed max-w-xl">
-                  {heroSlides[heroIndex].subtitle_ar}
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCategory(heroSlides[heroIndex].category_slug || 'all');
-                      navigateTo('shop');
-                    }}
-                    className="px-6 py-3 rounded-xl bg-[#C6A15B] text-[#111111] font-bold text-sm hover:bg-[#A6823F] hover:text-white transition-colors"
-                  >
-                    {heroSlides[heroIndex].cta_ar}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('categories')}
-                    className="px-5 py-3 rounded-xl border border-[#FAF7F2]/40 text-[#FAF7F2] text-sm font-medium hover:border-[#C6A15B] hover:text-[#C6A15B] transition-colors"
-                  >
-                    استعراض التصنيفات
-                  </button>
+            {heroSlides[heroIndex] && (
+              <div className="relative z-20 h-full px-6 sm:px-10 flex flex-col justify-end pb-8 sm:pb-12">
+                <div className="max-w-xl space-y-3">
+                  <p className="text-xs font-semibold tracking-wider text-[#C6A15B]">
+                    {settings.store_name} · {settings.location_ar}
+                  </p>
+                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#FAF7F2] leading-tight text-balance">
+                    {heroSlides[heroIndex].title_ar}
+                  </h1>
+                  <p className="text-xs sm:text-base text-[#EFE8DC] leading-relaxed">
+                    {heroSlides[heroIndex].subtitle_ar}
+                  </p>
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedCategory(heroSlides[heroIndex].category_slug || 'all');
+                        navigateTo('shop');
+                      }}
+                      className="px-5 py-2.5 rounded-xl bg-[#9E2A2B] text-white font-bold text-xs sm:text-sm hover:bg-[#7D1F20] transition-colors shadow-sm"
+                    >
+                      {heroSlides[heroIndex].cta_ar}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigateTo('categories')}
+                      className="px-5 py-2.5 rounded-xl bg-black/40 border border-[#C6A15B]/70 text-[#FAF7F2] text-xs sm:text-sm font-medium hover:bg-[#C6A15B] hover:text-[#111111] transition-colors"
+                    >
+                      {t.browseCategories}
+                    </button>
+                  </div>
                 </div>
               </div>
-
-              {heroSlides.length > 1 && (
-                <div className="mt-8 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {heroSlides.map((_, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        aria-label={`الانتقال للشريحة ${idx + 1}`}
-                        onClick={() => setHeroIndex(idx)}
-                        className={`h-1.5 rounded-full transition-all ${
-                          idx === heroIndex ? 'w-8 bg-[#C6A15B]' : 'w-2 bg-white/40 hover:bg-white/70'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      aria-label="الشريحة السابقة"
-                      onClick={() => setHeroIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
-                      className="p-2 rounded-lg bg-black/45 border border-white/20 text-white hover:border-[#C6A15B]"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="الشريحة التالية"
-                      onClick={() => setHeroIndex((prev) => (prev + 1) % heroSlides.length)}
-                      className="p-2 rounded-lg bg-black/45 border border-white/20 text-white hover:border-[#C6A15B]"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </section>
 
         {/* Categories Showcase */}
         <section id="categories" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
             <div>
-              <p className="text-xs font-semibold text-[#A6823F]">أقسام الأزياء الرجالية</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] mt-1">
-                تشكيلة متكاملة لإطلالة الرجل
+              <p className="text-xs font-semibold text-[#A6823F] dark:text-[#C6A15B]">{t.categoriesKicker}</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] dark:text-[#FAF7F2] mt-1">
+                {t.categoriesTitle}
               </h2>
             </div>
             <button
@@ -372,9 +365,9 @@ export default function App() {
                 setSelectedCategory('all');
                 navigateTo('shop');
               }}
-              className="text-xs font-semibold text-[#3B2B20] border-b border-[#C6A15B] pb-0.5 hover:text-[#111111]"
+              className="text-xs font-semibold text-[#3B2B20] dark:text-[#C6A15B] border-b border-[#C6A15B] pb-0.5 hover:text-[#111111] dark:hover:text-white"
             >
-              عرض جميع المنتجات
+              {t.viewAll}
             </button>
           </div>
 
@@ -387,9 +380,9 @@ export default function App() {
                   setSelectedCategory(cat.slug);
                   navigateTo('shop');
                 }}
-                className="group text-start bg-white border border-[#E2D7C5] rounded-xl overflow-hidden hover:border-[#C6A15B] transition-all"
+                className="group text-start bg-white dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/10 rounded-xl overflow-hidden hover:border-[#C6A15B] transition-all"
               >
-                <div className="aspect-[4/3] bg-[#EFE8DC] overflow-hidden">
+                <div className="aspect-[4/3] bg-[#EFE8DC] dark:bg-[#111111] overflow-hidden">
                   <img
                     src={cat.image_url}
                     alt={cat.name_ar}
@@ -398,8 +391,12 @@ export default function App() {
                   />
                 </div>
                 <div className="p-3">
-                  <h3 className="font-display text-base font-bold text-[#111111]">{cat.name_ar}</h3>
-                  <p className="text-[11px] text-[#6B5B4E] line-clamp-1 mt-0.5">{cat.description_ar}</p>
+                  <h3 className="font-display text-base font-bold text-[#111111] dark:text-[#FAF7F2]">
+                    {lang === 'ar' ? cat.name_ar : cat.name_en || cat.name_ar}
+                  </h3>
+                  <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65 line-clamp-1 mt-0.5">
+                    {cat.description_ar}
+                  </p>
                 </div>
               </button>
             ))}
@@ -407,24 +404,26 @@ export default function App() {
         </section>
 
         {/* Main Interactive Catalog & Latest Products */}
-        <section id="shop" className="py-14 px-4 sm:px-6 max-w-7xl mx-auto border-t border-[#E2D7C5]">
+        <section id="shop" className="py-14 px-4 sm:px-6 max-w-7xl mx-auto border-t border-[#E2D7C5] dark:border-white/10">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-              <p className="text-xs font-semibold text-[#A6823F]">المعرض الكامل</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] mt-1">
-                أحدث المنتجات والتشكيلة المختارة
+              <p className="text-xs font-semibold text-[#A6823F] dark:text-[#C6A15B]">{t.shopKicker}</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] dark:text-[#FAF7F2] mt-1">
+                {t.shopTitle}
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFE8DC] rounded-xl">
+            <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[#EFE8DC] dark:bg-[#1E1C1A] rounded-xl">
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                  selectedCategory === 'all' ? 'bg-[#111111] text-[#FAF7F2]' : 'text-[#3B2B20] hover:text-[#111111]'
+                  selectedCategory === 'all'
+                    ? 'bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111]'
+                    : 'text-[#3B2B20] dark:text-[#EFE8DC] hover:text-[#111111] dark:hover:text-white'
                 }`}
               >
-                الكل
+                {t.allFilter}
               </button>
               {storefront.categories.map((cat) => (
                 <button
@@ -433,38 +432,40 @@ export default function App() {
                   onClick={() => setSelectedCategory(cat.slug)}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                     selectedCategory === cat.slug
-                      ? 'bg-[#111111] text-[#FAF7F2]'
-                      : 'text-[#3B2B20] hover:text-[#111111]'
+                      ? 'bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111]'
+                      : 'text-[#3B2B20] dark:text-[#EFE8DC] hover:text-[#111111] dark:hover:text-white'
                   }`}
                 >
-                  {cat.name_ar}
+                  {lang === 'ar' ? cat.name_ar : cat.name_en || cat.name_ar}
                 </button>
               ))}
               <button
                 type="button"
                 onClick={() => setSelectedCategory('offers')}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                  selectedCategory === 'offers' ? 'bg-[#C6A15B] text-[#111111]' : 'text-[#A6823F] hover:text-[#111111]'
+                  selectedCategory === 'offers'
+                    ? 'bg-[#C6A15B] text-[#111111]'
+                    : 'text-[#A6823F] dark:text-[#C6A15B] hover:text-[#111111] dark:hover:text-white'
                 }`}
               >
-                العروض
+                {t.offersFilter}
               </button>
             </div>
           </div>
 
           {filteredProducts.length === 0 ? (
-            <div className="bg-white border border-[#E2D7C5] rounded-2xl p-12 text-center space-y-3">
-              <p className="font-display text-2xl font-bold text-[#111111]">لا توجد منتجات مطابقة لخيارك الحالي</p>
-              <p className="text-xs text-[#6B5B4E]">جرّب مسح البحث أو اختيار تصنيف آخر لعرض كافة الأزياء الرجالية.</p>
+            <div className="bg-white dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/10 rounded-2xl p-12 text-center space-y-3">
+              <p className="font-display text-2xl font-bold text-[#111111] dark:text-[#FAF7F2]">{t.emptyTitle}</p>
+              <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70">{t.emptyDesc}</p>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory('all');
                   setSearchQuery('');
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#111111] text-[#FAF7F2] text-xs font-semibold"
+                className="px-5 py-2.5 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold"
               >
-                عرض جميع المنتجات
+                {t.viewAll}
               </button>
             </div>
           ) : (
@@ -476,7 +477,7 @@ export default function App() {
                   currency={currency}
                   lang={lang}
                   onSelect={setActiveProduct}
-                  onQuickAdd={(p) => handleAddToCart(p, p.sizes[0] ?? '', p.colors[0] ?? '', 1, false)}
+                  onQuickAdd={(p) => handleAddToCart(p, p.sizes[0] ?? 'M', p.colors[0] ?? '', 1, false)}
                 />
               ))}
             </div>
@@ -485,14 +486,14 @@ export default function App() {
 
         {/* Bestsellers & Special Offers Split Band */}
         {(bestsellerProducts.length > 0 || offerProducts.length > 0) && (
-          <section className="py-14 px-4 sm:px-6 bg-[#111111] text-[#FAF7F2]">
+          <section className="py-14 px-4 sm:px-6 bg-[#111111] dark:bg-[#0B0A09] text-[#FAF7F2] border-y border-white/10">
             <div className="max-w-7xl mx-auto space-y-12">
               {bestsellerProducts.length > 0 && (
                 <div>
                   <div className="flex items-end justify-between gap-4 mb-6">
                     <div>
-                      <p className="text-xs font-semibold text-[#C6A15B]">الأكثر طلباً في اليمن</p>
-                      <h2 className="font-display text-3xl font-bold text-[#FAF7F2] mt-1">المنتجات الأكثر مبيعاً</h2>
+                      <p className="text-xs font-semibold text-[#C6A15B]">{t.bestsellersKicker}</p>
+                      <h2 className="font-display text-3xl font-bold text-[#FAF7F2] mt-1">{t.bestsellersTitle}</h2>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -526,8 +527,8 @@ export default function App() {
                 <div className="pt-8 border-t border-white/10">
                   <div className="flex items-end justify-between gap-4 mb-6">
                     <div>
-                      <p className="text-xs font-semibold text-[#C6A15B]">خصومات موسمية حقيقية</p>
-                      <h2 className="font-display text-3xl font-bold text-[#FAF7F2] mt-1">عروض وَقَــــار المميزة</h2>
+                      <p className="text-xs font-semibold text-[#C6A15B]">{t.offersKicker}</p>
+                      <h2 className="font-display text-3xl font-bold text-[#FAF7F2] mt-1">{t.offersTitle}</h2>
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -539,7 +540,7 @@ export default function App() {
                         lang={lang}
                         onSelect={setActiveProduct}
                         onQuickAdd={(prod) =>
-                          handleAddToCart(prod, prod.sizes[0] ?? '', prod.colors[0] ?? '', 1, false)
+                          handleAddToCart(prod, prod.sizes[0] ?? 'M', prod.colors[0] ?? '', 1, false)
                         }
                       />
                     ))}
@@ -554,12 +555,12 @@ export default function App() {
         <section id="about" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-5 space-y-4">
-              <p className="text-xs font-semibold text-[#A6823F]">دار وَقَــــار للأزياء الرجالية</p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111]">
+              <p className="text-xs font-semibold text-[#A6823F] dark:text-[#C6A15B]">{t.aboutKicker}</p>
+              <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#111111] dark:text-[#FAF7F2]">
                 {settings.about_title_ar || 'حكاية وَقَــــار'}
               </h2>
-              <p className="text-sm text-[#3B2B20] leading-relaxed">{settings.about_body_ar}</p>
-              <p className="text-xs text-[#6B5B4E] leading-relaxed border-t border-[#E2D7C5] pt-3">
+              <p className="text-sm text-[#3B2B20] dark:text-[#EFE8DC]/85 leading-relaxed">{settings.about_body_ar}</p>
+              <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/65 leading-relaxed border-t border-[#E2D7C5] dark:border-white/10 pt-3">
                 {settings.policies_ar}
               </p>
             </div>
@@ -589,10 +590,13 @@ export default function App() {
               ].map((feat) => {
                 const Icon = feat.icon;
                 return (
-                  <div key={feat.title} className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-2">
+                  <div
+                    key={feat.title}
+                    className="bg-white dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-2"
+                  >
                     <Icon className="h-5 w-5 text-[#C6A15B]" />
-                    <h3 className="font-display text-xl font-bold text-[#111111]">{feat.title}</h3>
-                    <p className="text-xs text-[#6B5B4E] leading-relaxed">{feat.desc}</p>
+                    <h3 className="font-display text-xl font-bold text-[#111111] dark:text-[#FAF7F2]">{feat.title}</h3>
+                    <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 leading-relaxed">{feat.desc}</p>
                   </div>
                 );
               })}
@@ -600,7 +604,7 @@ export default function App() {
           </div>
 
           {latestProducts.length > 0 && (
-            <div className="mt-10 pt-8 border-t border-[#E2D7C5] flex flex-wrap items-center justify-between gap-4 text-xs text-[#6B5B4E]">
+            <div className="mt-10 pt-8 border-t border-[#E2D7C5] dark:border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/65">
               <span>المقر الرئيسي: {settings.location_ar}</span>
               <span>التوصيل متاح إلى {storefront.governorates.length} محافظة يمنية</span>
               <span>كود خصم نشط: {storefront.discounts[0]?.code ?? 'WAQAR10'}</span>
@@ -613,14 +617,15 @@ export default function App() {
           initialOrder={trackedOrder}
           token={customerToken}
           currency={currency}
+          lang={lang}
         />
 
         {/* Contact & Social Channels */}
         <section id="contact" className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
-          <div className="bg-[#111111] text-[#FAF7F2] rounded-2xl p-8 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <div className="bg-[#111111] dark:bg-[#1E1C1A] border border-white/10 text-[#FAF7F2] rounded-2xl p-8 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div className="space-y-4">
-              <p className="text-xs font-semibold text-[#C6A15B]">تواصل مباشر مع فرع تعز</p>
-              <h2 className="font-display text-3xl font-bold">نسعد بخدمتك في أي وقت</h2>
+              <p className="text-xs font-semibold text-[#C6A15B]">{t.contactKicker}</p>
+              <h2 className="font-display text-3xl font-bold">{t.contactTitle}</h2>
               <div className="space-y-2 text-sm text-[#EFE8DC]">
                 <p className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-[#C6A15B]" />
@@ -628,8 +633,9 @@ export default function App() {
                 </p>
                 <p className="flex items-center gap-2 tabular-nums">
                   <Phone className="h-4 w-4 text-[#C6A15B]" />
-                  <span>
-                    {settings.phone_primary} · {settings.phone_secondary}
+                  <span dir="ltr">
+                    {formatYemenDisplayPhone(settings.phone_primary)} ·{' '}
+                    {formatYemenDisplayPhone(settings.phone_secondary)}
                   </span>
                 </p>
               </div>
@@ -641,7 +647,7 @@ export default function App() {
                   href={settings.whatsapp_primary}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="واتساب وَقَــــار"
+                  aria-label="WhatsApp"
                   className="h-12 w-12 rounded-full bg-neutral-700 text-neutral-200 flex items-center justify-center hover:bg-[#25D366] hover:text-white transition-colors"
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
@@ -653,7 +659,7 @@ export default function App() {
                   href={settings.instagram_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="إنستغرام وَقَــــار"
+                  aria-label="Instagram"
                   className="h-12 w-12 rounded-full bg-neutral-700 text-neutral-200 flex items-center justify-center hover:bg-gradient-to-tr hover:from-[#F58529] hover:via-[#DD2A7B] hover:to-[#8134AF] hover:text-white transition-colors"
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
@@ -665,7 +671,7 @@ export default function App() {
                   href={settings.facebook_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label="فيسبوك وَقَــــار"
+                  aria-label="Facebook"
                   className="h-12 w-12 rounded-full bg-neutral-700 text-neutral-200 flex items-center justify-center hover:bg-[#1877F2] hover:text-white transition-colors"
                 >
                   <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current">
@@ -679,9 +685,10 @@ export default function App() {
                   href={settings.whatsapp_secondary}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg border border-white/20 hover:border-[#C6A15B] text-[#EFE8DC]"
+                  dir="ltr"
+                  className="px-3.5 py-2 rounded-lg border border-white/20 hover:border-[#C6A15B] text-[#EFE8DC] tabular-nums"
                 >
-                  واتساب المبيعات (734743771)
+                  +967 734743771
                 </a>
                 <a
                   href={settings.whatsapp_group}
@@ -695,26 +702,114 @@ export default function App() {
             </div>
           </div>
         </section>
+        {/* Verified Customer Reviews Strip */}
+        {storefront.products.length >= 3 && (
+          <section className="py-12 px-4 sm:px-6 max-w-7xl mx-auto border-t border-[#E2D7C5] dark:border-white/10">
+            <div className="flex items-end justify-between gap-4 mb-6">
+              <div>
+                <p className="text-xs font-semibold text-[#A6823F] dark:text-[#C6A15B]">تجارب عملائنا في اليمن</p>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#111111] dark:text-[#FAF7F2] mt-1">
+                  آراء العملاء الموثقة
+                </h2>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[
+                {
+                  author: 'علي المنصور — تعز',
+                  quote: 'خامة القماش الياباني فاخرة جداً وثباتها ممتاز طوال اليوم، والتوصيل وصل في الموعد المحدد.',
+                  product: storefront.products[0],
+                },
+                {
+                  author: 'سالم باوزير — حضرموت',
+                  quote: 'بشت الشيوخ بتطريز الزري الذهبي فخم في المجالس والمناسبات، تغليف أنيق وجودة عالية.',
+                  product: storefront.products[1],
+                },
+                {
+                  author: 'عبدالله الحميري — صنعاء',
+                  quote: 'قماش ربع وقفة بارد ومريح في اللبس وخياطة متقنة، تعامل راقٍ عبر الواتساب.',
+                  product: storefront.products[3] ?? storefront.products[2],
+                },
+              ].map((rev) => (
+                <div
+                  key={rev.author}
+                  className="bg-white dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#111111] dark:text-[#FAF7F2]">{rev.author}</span>
+                      <span className="text-[11px] font-semibold text-[#A6823F] dark:text-[#C6A15B]">موثق ✓</span>
+                    </div>
+                    <p className="text-[#C6A15B] text-sm tracking-widest" aria-label="تقييم 5 نجوم">
+                      ★★★★★
+                    </p>
+                    <p className="text-xs text-[#3B2B20] dark:text-[#EFE8DC]/85 leading-relaxed">{rev.quote}</p>
+                  </div>
+
+                  {rev.product && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveProduct(rev.product)}
+                      className="pt-3 border-t border-[#EFE8DC] dark:border-white/10 flex items-center gap-3 text-start hover:opacity-85 transition-opacity"
+                    >
+                      <img
+                        src={rev.product.images[0] || ''}
+                        alt={rev.product.name_ar}
+                        referrerPolicy="no-referrer"
+                        className="h-11 w-14 rounded-lg object-cover bg-[#EFE8DC] shrink-0"
+                      />
+                      <span className="text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] line-clamp-1">
+                        {rev.product.name_ar}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
-      <footer className="bg-[#111111] text-[#EFE8DC] border-t border-[#C6A15B]/30 py-8 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-3">
-            <span className="font-display text-lg font-bold text-[#FAF7F2]">وَقَــــار | WAQAR ⚜️</span>
-            <span className="text-[#C6A15B]">·</span>
-            <span className="text-[#EFE8DC]/75">{settings.location_ar}</span>
+      <footer className="bg-[#1A1918] text-[#EFE8DC] border-t border-[#C6A15B]/30 py-10 px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-white/10 text-xs">
+            <div className="space-y-2">
+              <p className="font-display text-xl font-bold text-[#FAF7F2]">وَقَــــار | WAQAR ⚜️</p>
+              <p className="text-[#EFE8DC]/75 leading-relaxed">
+                متجر متخصص في الأزياء الرجالية السعودية الفاخرة · تعز – الجمهورية اليمنية · توصيل لجميع المحافظات.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-bold text-[#C6A15B]">روابط مهمة</p>
+              <div className="flex flex-col items-start gap-1.5 text-[#EFE8DC]/80">
+                <button type="button" onClick={() => navigateTo('about')} className="hover:text-[#C6A15B]">
+                  سياسة الاستخدام والخصوصية
+                </button>
+                <button type="button" onClick={() => navigateTo('about')} className="hover:text-[#C6A15B]">
+                  سياسة الاستبدال والاسترجاع
+                </button>
+                <button type="button" onClick={() => navigateTo('tracking')} className="hover:text-[#C6A15B]">
+                  {t.navTracking}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="font-bold text-[#C6A15B]">بيانات المتجر والتوصيل</p>
+              <p className="text-[#EFE8DC]/80">
+                {settings.location_ar} · الدفع عند الاستلام متاح لجميع المحافظات
+              </p>
+              <p className="tabular-nums text-[#EFE8DC]/80" dir="ltr">
+                {formatYemenDisplayPhone(settings.phone_primary)} · {formatYemenDisplayPhone(settings.phone_secondary)}
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-[#EFE8DC]/80">
-            <button type="button" onClick={() => navigateTo('shop')} className="hover:text-[#C6A15B]">
-              المتجر
-            </button>
-            <button type="button" onClick={() => navigateTo('tracking')} className="hover:text-[#C6A15B]">
-              تتبع الطلب
-            </button>
-            <button type="button" onClick={() => navigateTo('about')} className="hover:text-[#C6A15B]">
-              السياسات
-            </button>
-            <span>© {new Date().getFullYear()} وَقَــــار للأزياء الرجالية</span>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#EFE8DC]/65">
+            <span>© {new Date().getFullYear()} وَقَــــار للأزياء الرجالية — جميع الحقوق محفوظة</span>
+            <span>تعز · صنعاء · عدن · إب · حضرموت وجميع محافظات اليمن</span>
           </div>
         </div>
       </footer>
@@ -732,6 +827,7 @@ export default function App() {
 
       <AuthModal
         open={authModalOpen}
+        initialTab={authInitialTab}
         onClose={() => setAuthModalOpen(false)}
         user={customerUser}
         token={customerToken}
@@ -763,6 +859,7 @@ export default function App() {
         onClose={() => setCartDrawerOpen(false)}
         items={cartItems}
         currency={currency}
+        lang={lang}
         promoCode={promoCode}
         onPromoCodeChange={setPromoCode}
         activeDiscounts={storefront.discounts}

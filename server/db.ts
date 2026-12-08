@@ -360,7 +360,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Tailored Saudi thobe crafted from wrinkle-resistant Japanese cotton with structured collar and concealed placket.',
         price: 260,
         discount_price: 220,
-        sizes: ['54', '56', '58', '60', '62'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['أبيض ناصع', 'أبيض لؤلؤي'],
         stock_qty: 28,
         is_featured: 1,
@@ -380,7 +380,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Ceremonial charcoal black bisht woven from fine wool with hand-embroidered gold zari trim.',
         price: 920,
         discount_price: 790,
-        sizes: ['وسط (28)', 'كبير (30)', 'ملكي (32)'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['أسود ملكي', 'كحلي ليلي'],
         stock_qty: 12,
         is_featured: 1,
@@ -397,7 +397,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Camel and espresso wool winter farwa coat lined with plush dark fur and subtle gold trim.',
         price: 680,
         discount_price: null,
-        sizes: ['M', 'L', 'XL', 'XXL'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['جملي وبني', 'بني داكن'],
         stock_qty: 16,
         is_featured: 1,
@@ -414,7 +414,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: '3.5-meter cut of breathable quarter-stand Japanese suiting fabric in pure white, ivory, desert beige, or obsidian.',
         price: 195,
         discount_price: 165,
-        sizes: ['3.5 متر (قطعة ثوب)'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['أبيض', 'عاجي', 'بيج صحراوي', 'أسود'],
         stock_qty: 45,
         is_featured: 1,
@@ -431,7 +431,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: '100% combed Egyptian cotton woven shemagh with balanced edge alignment and crisp drape.',
         price: 140,
         discount_price: 115,
-        sizes: ['55', '58', '60'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['أحمر كلاسيكي', 'أبيض سادة'],
         stock_qty: 40,
         is_featured: 0,
@@ -448,7 +448,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Full-grain dark brown leather Arabic dress sandals paired with brushed gold cufflinks and silk-braided agal.',
         price: 310,
         discount_price: 275,
-        sizes: ['41', '42', '43', '44', '45'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['بني داكن', 'أسود'],
         stock_qty: 20,
         is_featured: 1,
@@ -465,7 +465,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Warm ivory tailored men’s thobe with concealed zipper placket and fine side seam pockets.',
         price: 245,
         discount_price: null,
-        sizes: ['54', '56', '58', '60'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['عاجي', 'بيج فاتح'],
         stock_qty: 22,
         is_featured: 0,
@@ -482,7 +482,7 @@ function seedInitialData(db: DatabaseSync): void {
         description_en: 'Hand-braided black silk and merino wool agal with balanced crown structure.',
         price: 85,
         discount_price: 70,
-        sizes: ['مقاس قياسي'],
+        sizes: ['S', 'M', 'L', 'XL', 'XXL'],
         colors: ['أسود'],
         stock_qty: 35,
         is_featured: 0,
@@ -527,6 +527,21 @@ function seedInitialData(db: DatabaseSync): void {
       const productId = Number(info.lastInsertRowid);
       p.images.forEach((img, idx) => insertImg.run(productId, img, idx));
     }
+  } else {
+    db.prepare(
+      `UPDATE products
+       SET sizes_json = '["S","M","L","XL","XXL"]'
+       WHERE sizes_json IN (
+         '["54","56","58","60","62"]',
+         '["وسط (28)","كبير (30)","ملكي (32)"]',
+         '["M","L","XL","XXL"]',
+         '["3.5 متر (قطعة ثوب)"]',
+         '["55","58","60"]',
+         '["41","42","43","44","45"]',
+         '["54","56","58","60"]',
+         '["مقاس قياسي"]'
+       )`
+    ).run();
   }
 
   const discountCount = (db.prepare('SELECT COUNT(*) as c FROM discounts').get() as { c: number }).c;

@@ -9,6 +9,7 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -86,6 +87,11 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [feedback, setFeedback] = useState('');
 
+  // New Admin Form (only inside authenticated Admin Portal)
+  const [newAdminUser, setNewAdminUser] = useState('');
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminPass, setNewAdminPass] = useState('');
+
   // Orders Filters
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('all');
@@ -99,7 +105,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
   const [prodPrice, setProdPrice] = useState('');
   const [prodDiscountPrice, setProdDiscountPrice] = useState('');
   const [prodStock, setProdStock] = useState('10');
-  const [prodSizes, setProdSizes] = useState('54, 56, 58, 60');
+  const [prodSizes, setProdSizes] = useState('S, M, L, XL, XXL');
   const [prodColors, setProdColors] = useState('أبيض, عاجي');
   const [prodImages, setProdImages] = useState('/src/assets/images/hero_thobe_editorial_1796688929087.jpg');
   const [prodDesc, setProdDesc] = useState('');
@@ -171,6 +177,26 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
       setAuthError(err instanceof Error ? err.message : 'فشل التحقق الإداري');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleCreateAdmin = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!adminToken || !csrfToken) return;
+    setFeedback('');
+    try {
+      await apiRequest('/api/admin/admins', {
+        method: 'POST',
+        token: adminToken,
+        csrfToken,
+        body: { username: newAdminUser, email: newAdminEmail, password: newAdminPass },
+      });
+      setNewAdminUser('');
+      setNewAdminEmail('');
+      setNewAdminPass('');
+      setFeedback('تم إنشاء حساب مدير جديد بنجاح');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : 'تعذر إنشاء حساب المدير');
     }
   };
 
@@ -353,7 +379,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
   return (
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
-      <div className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto bg-[#FAF7F2] border border-[#C6A15B]/50 rounded-2xl shadow-2xl">
+      <div className="relative w-full max-w-6xl max-h-[92vh] overflow-y-auto bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#C6A15B]/50 rounded-2xl shadow-2xl">
         <div className="sticky top-0 z-20 bg-[#111111] text-[#FAF7F2] px-6 py-4 flex items-center justify-between border-b border-[#C6A15B]/30">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="h-5 w-5 text-[#C6A15B]" />
@@ -391,18 +417,18 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
               <div className="mx-auto h-12 w-12 rounded-full bg-[#111111] text-[#C6A15B] flex items-center justify-center mb-3">
                 <Lock className="h-5 w-5" />
               </div>
-              <h3 className="font-display text-2xl font-bold text-[#111111]">
-                {needsSetup ? 'تفعيل حساب المدير لأول مرة' : 'تسجيل دخول المدير'}
+              <h3 className="font-display text-2xl font-bold text-[#111111] dark:text-[#FAF7F2]">
+                {needsSetup ? 'إنشاء حساب المدير لأول مرة' : 'تسجيل دخول المدير'}
               </h3>
-              <p className="text-xs text-[#6B5B4E] mt-1">
+              <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 mt-1">
                 {needsSetup
-                  ? 'أنشئ كلمة مرور قوية لحماية لوحة التحكم؛ سيتم تشفيرها وحفظها على الخادم.'
+                  ? 'أنشئ حساب الإدارة الرئيسي وكلمة مرور قوية؛ سيتم تشفيرها وحفظها على الخادم.'
                   : 'أدخل بيانات الإدارة المصرح لها للوصول إلى لوحة التحكم.'}
               </p>
             </div>
 
             {authError && (
-              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-800">
+              <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/50 p-3 text-xs text-red-800 dark:text-red-200">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{authError}</span>
               </div>
@@ -410,50 +436,52 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">اسم المستخدم</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">اسم المستخدم</label>
                 <input
                   type="text"
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 />
               </div>
               {needsSetup && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#111111] mb-1">البريد الإلكتروني للإدارة</label>
+                  <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">
+                    البريد الإلكتروني للإدارة
+                  </label>
                   <input
                     type="email"
                     value={adminEmail}
                     onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="admin@waqar.store"
-                    className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                    className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                   />
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-[#111111] mb-1">كلمة المرور</label>
+                <label className="block text-xs font-semibold text-[#111111] dark:text-[#FAF7F2] mb-1">كلمة المرور</label>
                 <input
                   type="password"
                   required
                   minLength={needsSetup ? 8 : 1}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#E2D7C5] rounded-xl"
+                  className="w-full px-3.5 py-2.5 text-sm bg-white dark:bg-[#111111] text-[#111111] dark:text-[#FAF7F2] border border-[#E2D7C5] dark:border-white/15 rounded-xl"
                 />
               </div>
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-3 rounded-xl bg-[#111111] text-[#FAF7F2] text-sm font-semibold hover:bg-[#3B2B20]"
+                className="w-full py-3 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-sm font-semibold"
               >
-                {busy ? 'جاري التحقق...' : needsSetup ? 'حفظ والدخول للوحة الإدارة' : 'دخول آمن'}
+                {busy ? 'جاري التحقق...' : needsSetup ? 'إنشاء حساب المدير والدخول' : 'دخول آمن'}
               </button>
             </form>
           </div>
         ) : (
-          <div className="p-5 sm:p-6 space-y-6">
-            <div className="flex flex-wrap gap-2 border-b border-[#E2D7C5] pb-3">
+          <div className="p-5 sm:p-6 space-y-6 text-[#111111] dark:text-[#FAF7F2]">
+            <div className="flex flex-wrap gap-2 border-b border-[#E2D7C5] dark:border-white/15 pb-3">
               {[
                 { id: 'stats', label: 'الإحصائيات' },
                 { id: 'products', label: 'المنتجات' },
@@ -470,8 +498,8 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                   onClick={() => setTab(t.id as AdminTab)}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     tab === t.id
-                      ? 'bg-[#111111] text-[#C6A15B]'
-                      : 'bg-white border border-[#E2D7C5] text-[#3B2B20] hover:border-[#C6A15B]'
+                      ? 'bg-[#111111] dark:bg-[#C6A15B] text-[#C6A15B] dark:text-[#111111]'
+                      : 'bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/15 text-[#3B2B20] dark:text-[#EFE8DC] hover:border-[#C6A15B]'
                   }`}
                 >
                   {t.label}
@@ -480,8 +508,8 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
             </div>
 
             {feedback && (
-              <div className="flex items-center gap-2 rounded-xl border border-[#C6A15B]/50 bg-[#EFE8DC] px-4 py-2.5 text-xs text-[#111111]">
-                <CheckCircle2 className="h-4 w-4 text-[#A6823F]" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#C6A15B]/50 bg-[#EFE8DC] dark:bg-[#111111] px-4 py-2.5 text-xs">
+                <CheckCircle2 className="h-4 w-4 text-[#A6823F] dark:text-[#C6A15B]" />
                 <span>{feedback}</span>
               </div>
             )}
@@ -497,20 +525,20 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                     { label: 'عدد المنتجات', value: data.stats.product_count },
                     { label: 'نفذت من المخزون', value: data.stats.out_of_stock },
                   ].map((kpi) => (
-                    <div key={kpi.label} className="bg-white border border-[#E2D7C5] rounded-xl p-4">
-                      <p className="text-[11px] text-[#6B5B4E]">{kpi.label}</p>
-                      <p className="text-lg font-bold text-[#111111] tabular-nums mt-1">{kpi.value}</p>
+                    <div key={kpi.label} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-4">
+                      <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65">{kpi.label}</p>
+                      <p className="text-lg font-bold tabular-nums mt-1">{kpi.value}</p>
                     </div>
                   ))}
                 </div>
 
-                <div className="bg-white border border-[#E2D7C5] rounded-xl p-5">
-                  <h3 className="font-display text-xl font-bold text-[#111111] mb-3">أفضل المنتجات مبيعاً</h3>
+                <div className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5">
+                  <h3 className="font-display text-xl font-bold mb-3">أفضل المنتجات مبيعاً</h3>
                   <div className="space-y-2">
                     {data.bestsellers.map((p) => (
-                      <div key={p.id} className="flex items-center justify-between text-xs py-2 border-b border-[#EFE8DC] last:border-0">
-                        <span className="font-semibold text-[#111111]">{p.name_ar}</span>
-                        <span className="tabular-nums text-[#6B5B4E]">
+                      <div key={p.id} className="flex items-center justify-between text-xs py-2 border-b border-[#EFE8DC] dark:border-white/10 last:border-0">
+                        <span className="font-semibold">{p.name_ar}</span>
+                        <span className="tabular-nums text-[#6B5B4E] dark:text-[#EFE8DC]/70">
                           مبيعات: {p.sales_count} · متوفر: {p.stock_qty}
                         </span>
                       </div>
@@ -522,8 +550,8 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             {data && tab === 'products' && (
               <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-                <form onSubmit={handleProductSave} className="lg:col-span-2 bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3 h-fit">
-                  <h3 className="font-display text-xl font-bold text-[#111111]">
+                <form onSubmit={handleProductSave} className="lg:col-span-2 bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3 h-fit">
+                  <h3 className="font-display text-xl font-bold">
                     {editingProductId ? 'تعديل منتج' : 'إضافة منتج جديد'}
                   </h3>
                   <input
@@ -532,19 +560,19 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                     value={prodNameAr}
                     onChange={(e) => setProdNameAr(e.target.value)}
                     placeholder="اسم المنتج بالعربية"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <input
                     type="text"
                     value={prodNameEn}
                     onChange={(e) => setProdNameEn(e.target.value)}
                     placeholder="Product Name (English)"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <select
                     value={prodCatId}
                     onChange={(e) => setProdCatId(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   >
                     {data.categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -560,7 +588,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       value={prodPrice}
                       onChange={(e) => setProdPrice(e.target.value)}
                       placeholder="السعر"
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                     <input
                       type="number"
@@ -568,7 +596,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       value={prodDiscountPrice}
                       onChange={(e) => setProdDiscountPrice(e.target.value)}
                       placeholder="سعر الخصم"
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                     <input
                       type="number"
@@ -577,36 +605,36 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       value={prodStock}
                       onChange={(e) => setProdStock(e.target.value)}
                       placeholder="الكمية"
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
                   <input
                     type="text"
                     value={prodSizes}
                     onChange={(e) => setProdSizes(e.target.value)}
-                    placeholder="المقاسات مفصولة بفاصلة: 54, 56, 58"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    placeholder="المقاسات: S, M, L, XL, XXL"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <input
                     type="text"
                     value={prodColors}
                     onChange={(e) => setProdColors(e.target.value)}
                     placeholder="الألوان مفصولة بفاصلة: أبيض, عاجي"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <textarea
                     rows={2}
                     value={prodImages}
                     onChange={(e) => setProdImages(e.target.value)}
                     placeholder="روابط الصور (كل رابط في سطر)"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <textarea
                     rows={2}
                     value={prodDesc}
                     onChange={(e) => setProdDesc(e.target.value)}
                     placeholder="الوصف التفصيلي للمنتج"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <div className="flex flex-wrap gap-3 text-xs">
                     <label className="flex items-center gap-1.5">
@@ -627,14 +655,14 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                     </label>
                   </div>
                   <div className="flex gap-2">
-                    <button type="submit" className="flex-1 py-2.5 rounded-lg bg-[#111111] text-[#FAF7F2] text-xs font-semibold">
+                    <button type="submit" className="flex-1 py-2.5 rounded-lg bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold">
                       {editingProductId ? 'حفظ التعديلات' : 'إضافة المنتج'}
                     </button>
                     {editingProductId && (
                       <button
                         type="button"
                         onClick={() => setEditingProductId(null)}
-                        className="px-3 py-2.5 rounded-lg border border-[#E2D7C5] text-xs"
+                        className="px-3 py-2.5 rounded-lg border border-[#E2D7C5] dark:border-white/15 text-xs"
                       >
                         إلغاء
                       </button>
@@ -644,14 +672,14 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
                 <div className="lg:col-span-3 space-y-2.5">
                   {data.products.map((p) => (
-                    <div key={p.id} className="bg-white border border-[#E2D7C5] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                    <div key={p.id} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
                         {p.images[0] && (
                           <img src={p.images[0]} alt="" className="h-12 w-12 rounded-lg object-cover bg-[#EFE8DC] shrink-0" />
                         )}
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#111111] truncate">{p.name_ar}</p>
-                          <p className="text-[11px] text-[#6B5B4E] tabular-nums">
+                          <p className="text-xs font-bold truncate">{p.name_ar}</p>
+                          <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65 tabular-nums">
                             {p.category_name_ar} · {formatCurrency(p.discount_price ?? p.price, currency)} · المخزون: {p.stock_qty} ·{' '}
                             {p.status === 'active' ? 'ظاهر' : 'مخفي'}
                           </p>
@@ -661,7 +689,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                         <button
                           type="button"
                           onClick={() => handleEditProduct(p)}
-                          className="p-2 rounded-lg border border-[#E2D7C5] hover:border-[#C6A15B]"
+                          className="p-2 rounded-lg border border-[#E2D7C5] dark:border-white/15 hover:border-[#C6A15B]"
                           aria-label="تعديل المنتج"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
@@ -669,7 +697,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                         <button
                           type="button"
                           onClick={() => handleDeleteProduct(p.id)}
-                          className="p-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50"
+                          className="p-2 rounded-lg border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40"
                           aria-label="حذف أو إخفاء المنتج"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -683,38 +711,38 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             {data && tab === 'categories' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <form onSubmit={handleAddCategory} className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3 h-fit">
-                  <h3 className="font-display text-xl font-bold text-[#111111]">إضافة تصنيف رجالي</h3>
+                <form onSubmit={handleAddCategory} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3 h-fit">
+                  <h3 className="font-display text-xl font-bold">إضافة تصنيف رجالي</h3>
                   <input
                     type="text"
                     required
                     value={catNameAr}
                     onChange={(e) => setCatNameAr(e.target.value)}
                     placeholder="اسم التصنيف بالعربية"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <input
                     type="text"
                     value={catNameEn}
                     onChange={(e) => setCatNameEn(e.target.value)}
                     placeholder="Category Name (English)"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <input
                     type="text"
                     value={catImage}
                     onChange={(e) => setCatImage(e.target.value)}
                     placeholder="رابط صورة التصنيف"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <input
                     type="number"
                     value={catSort}
                     onChange={(e) => setCatSort(e.target.value)}
                     placeholder="ترتيب الظهور"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
-                  <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#111111] text-[#FAF7F2] text-xs font-semibold">
+                  <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold">
                     <Plus className="h-3.5 w-3.5" />
                     <span>إضافة التصنيف</span>
                   </button>
@@ -722,10 +750,10 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
                 <div className="space-y-2.5">
                   {data.categories.map((c) => (
-                    <div key={c.id} className="bg-white border border-[#E2D7C5] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                    <div key={c.id} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs font-bold text-[#111111]">{c.name_ar}</p>
-                        <p className="text-[11px] text-[#6B5B4E] tabular-nums">
+                        <p className="text-xs font-bold">{c.name_ar}</p>
+                        <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65 tabular-nums">
                           الترتيب: {c.sort_order} · {c.is_active ? 'مفعل' : 'معطل'}
                         </p>
                       </div>
@@ -745,7 +773,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                             setFeedback(err instanceof Error ? err.message : 'تعذر الحذف');
                           }
                         }}
-                        className="p-2 rounded-lg border border-red-200 text-red-700 hover:bg-red-50"
+                        className="p-2 rounded-lg border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -763,12 +791,12 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     placeholder="بحث برقم الطلب أو اسم العميل أو الهاتف..."
-                    className="px-3.5 py-2 text-xs bg-white border border-[#E2D7C5] rounded-lg"
+                    className="px-3.5 py-2 text-xs bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <select
                     value={orderStatusFilter}
                     onChange={(e) => setOrderStatusFilter(e.target.value)}
-                    className="px-3.5 py-2 text-xs bg-white border border-[#E2D7C5] rounded-lg"
+                    className="px-3.5 py-2 text-xs bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   >
                     <option value="all">جميع الحالات</option>
                     {ORDER_STATUSES.map((s) => (
@@ -781,29 +809,29 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                     type="date"
                     value={orderDateFilter}
                     onChange={(e) => setOrderDateFilter(e.target.value)}
-                    className="px-3.5 py-2 text-xs bg-white border border-[#E2D7C5] rounded-lg"
+                    className="px-3.5 py-2 text-xs bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                 </div>
 
                 {filteredOrders.length === 0 ? (
-                  <p className="text-xs text-[#6B5B4E] bg-white border border-[#E2D7C5] rounded-xl p-6 text-center">
+                  <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/65 bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-6 text-center">
                     لا توجد طلبات مطابقة للبحث.
                   </p>
                 ) : (
                   <div className="space-y-3">
                     {filteredOrders.map((o) => (
-                      <div key={o.id} className="bg-white border border-[#E2D7C5] rounded-xl p-4 space-y-2">
+                      <div key={o.id} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-4 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <p className="text-xs font-bold tabular-nums text-[#111111]">
+                            <p className="text-xs font-bold tabular-nums">
                               {o.order_number} · {o.first_name} {o.last_name} ({o.phone})
                             </p>
-                            <p className="text-[11px] text-[#6B5B4E]">
+                            <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65">
                               {o.governorate} – {o.city} · {o.address_details}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold tabular-nums text-[#A6823F]">
+                            <span className="text-xs font-bold tabular-nums text-[#A6823F] dark:text-[#C6A15B]">
                               {formatCurrency(o.total, currency)}
                             </span>
                             <select
@@ -819,7 +847,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                                 setFeedback(`تم تحديث حالة الطلب ${o.order_number}`);
                                 await loadDashboard();
                               }}
-                              className="px-2.5 py-1.5 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg font-semibold"
+                              className="px-2.5 py-1.5 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg font-semibold"
                             >
                               {ORDER_STATUSES.map((s) => (
                                 <option key={s} value={s}>
@@ -829,7 +857,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                             </select>
                           </div>
                         </div>
-                        <div className="text-[11px] text-[#3B2B20] pt-2 border-t border-[#EFE8DC] flex flex-wrap gap-3">
+                        <div className="text-[11px] text-[#3B2B20] dark:text-[#EFE8DC]/80 pt-2 border-t border-[#EFE8DC] dark:border-white/10 flex flex-wrap gap-3">
                           {o.items.map((it) => (
                             <span key={it.id}>
                               {it.product_name} × {it.quantity}
@@ -846,17 +874,17 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
             {data && tab === 'customers' && (
               <div className="space-y-2.5">
                 {data.customers.length === 0 ? (
-                  <p className="text-xs text-[#6B5B4E] bg-white border border-[#E2D7C5] rounded-xl p-6 text-center">
+                  <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/65 bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-6 text-center">
                     لا يوجد عملاء مسجلون بعد.
                   </p>
                 ) : (
                   data.customers.map((u) => (
-                    <div key={u.id} className="bg-white border border-[#E2D7C5] rounded-xl p-4 flex items-center justify-between gap-3">
+                    <div key={u.id} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-4 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs font-bold text-[#111111]">
+                        <p className="text-xs font-bold">
                           {u.first_name} {u.last_name} · {u.email}
                         </p>
-                        <p className="text-[11px] text-[#6B5B4E] tabular-nums">
+                        <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65 tabular-nums">
                           {u.phone || 'بدون هاتف'} · الطلبات: {u.orders_count} · الإنفاق: {formatCurrency(u.total_spent, currency)}
                         </p>
                       </div>
@@ -888,15 +916,15 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             {data && tab === 'discounts' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <form onSubmit={handleAddDiscount} className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3 h-fit">
-                  <h3 className="font-display text-xl font-bold text-[#111111]">إنشاء عرض أو كود خصم</h3>
+                <form onSubmit={handleAddDiscount} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3 h-fit">
+                  <h3 className="font-display text-xl font-bold">إنشاء عرض أو كود خصم</h3>
                   <input
                     type="text"
                     required
                     value={discTitle}
                     onChange={(e) => setDiscTitle(e.target.value)}
                     placeholder="عنوان العرض"
-                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                    className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                   />
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -905,7 +933,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       value={discCode}
                       onChange={(e) => setDiscCode(e.target.value)}
                       placeholder="الكود (مثال: EID15)"
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg uppercase"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg uppercase"
                     />
                     <input
                       type="number"
@@ -915,7 +943,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       value={discPercent}
                       onChange={(e) => setDiscPercent(e.target.value)}
                       placeholder="نسبة الخصم %"
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -923,28 +951,28 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       type="date"
                       value={discStart}
                       onChange={(e) => setDiscStart(e.target.value)}
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                     <input
                       type="date"
                       value={discEnd}
                       onChange={(e) => setDiscEnd(e.target.value)}
-                      className="px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
-                  <button type="submit" className="px-4 py-2.5 rounded-lg bg-[#111111] text-[#FAF7F2] text-xs font-semibold">
+                  <button type="submit" className="px-4 py-2.5 rounded-lg bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold">
                     تفعيل العرض
                   </button>
                 </form>
 
                 <div className="space-y-2.5">
                   {data.discounts.map((d) => (
-                    <div key={d.id} className="bg-white border border-[#E2D7C5] rounded-xl p-3.5 flex items-center justify-between gap-3">
+                    <div key={d.id} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-3.5 flex items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs font-bold text-[#111111]">
-                          {d.title_ar} · <span className="text-[#A6823F]">{d.code}</span> ({d.discount_percent}%)
+                        <p className="text-xs font-bold">
+                          {d.title_ar} · <span className="text-[#A6823F] dark:text-[#C6A15B]">{d.code}</span> ({d.discount_percent}%)
                         </p>
-                        <p className="text-[11px] text-[#6B5B4E] tabular-nums">
+                        <p className="text-[11px] text-[#6B5B4E] dark:text-[#EFE8DC]/65 tabular-nums">
                           {d.start_date} إلى {d.end_date}
                         </p>
                       </div>
@@ -961,7 +989,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                           await loadDashboard();
                           onStorefrontRefresh();
                         }}
-                        className="px-3 py-1 rounded-lg border border-[#E2D7C5] text-xs font-semibold"
+                        className="px-3 py-1 rounded-lg border border-[#E2D7C5] dark:border-white/15 text-xs font-semibold"
                       >
                         {d.is_active ? 'إيقاف' : 'تفعيل'}
                       </button>
@@ -973,14 +1001,14 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             {data && tab === 'settings' && (
               <div className="space-y-6">
-                <form onSubmit={handleSaveSettings} className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-4">
-                  <h3 className="font-display text-xl font-bold text-[#111111]">إعدادات الهوية والتواصل والمحتوى</h3>
+                <form onSubmit={handleSaveSettings} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-4">
+                  <h3 className="font-display text-xl font-bold">إعدادات الهوية والتواصل والمحتوى</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {[
                       { key: 'store_name', label: 'اسم المتجر' },
                       { key: 'logo_url', label: 'رابط الشعار الرسمي' },
-                      { key: 'phone_primary', label: 'رقم التواصل الأساسي' },
-                      { key: 'phone_secondary', label: 'رقم التواصل الإضافي' },
+                      { key: 'phone_primary', label: 'رقم التواصل الأساسي (+967)' },
+                      { key: 'phone_secondary', label: 'رقم التواصل الإضافي (+967)' },
                       { key: 'whatsapp_primary', label: 'رابط واتساب الأول' },
                       { key: 'whatsapp_secondary', label: 'رابط واتساب الثاني' },
                       { key: 'whatsapp_group', label: 'رابط مجموعة واتساب' },
@@ -989,62 +1017,98 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                       { key: 'location_ar', label: 'الموقع الجغرافي' },
                     ].map((field) => (
                       <div key={field.key}>
-                        <label className="block font-semibold text-[#111111] mb-1">{field.label}</label>
+                        <label className="block font-semibold mb-1">{field.label}</label>
                         <input
                           type="text"
                           value={settingsDraft[field.key] ?? ''}
                           onChange={(e) =>
                             setSettingsDraft((prev) => ({ ...prev, [field.key]: e.target.value }))
                           }
-                          className="w-full px-3 py-2 bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                          className="w-full px-3 py-2 bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                         />
                       </div>
                     ))}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1">رسالة شريط الإعلان العلوي</label>
+                    <label className="block text-xs font-semibold mb-1">رسالة شريط الإعلان العلوي</label>
                     <input
                       type="text"
                       value={settingsDraft.announcement_ar ?? ''}
                       onChange={(e) =>
                         setSettingsDraft((prev) => ({ ...prev, announcement_ar: e.target.value }))
                       }
-                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1">معلومات التوصيل</label>
+                    <label className="block text-xs font-semibold mb-1">معلومات التوصيل</label>
                     <textarea
                       rows={2}
                       value={settingsDraft.delivery_info_ar ?? ''}
                       onChange={(e) =>
                         setSettingsDraft((prev) => ({ ...prev, delivery_info_ar: e.target.value }))
                       }
-                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#111111] mb-1">محتوى صفحة من نحن</label>
+                    <label className="block text-xs font-semibold mb-1">محتوى صفحة من نحن</label>
                     <textarea
                       rows={3}
                       value={settingsDraft.about_body_ar ?? ''}
                       onChange={(e) =>
                         setSettingsDraft((prev) => ({ ...prev, about_body_ar: e.target.value }))
                       }
-                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] border border-[#E2D7C5] rounded-lg"
+                      className="w-full px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
                     />
                   </div>
-                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#111111] text-[#FAF7F2] text-xs font-semibold">
+                  <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold">
                     حفظ كافة الإعدادات
                   </button>
                 </form>
 
-                <div className="bg-white border border-[#E2D7C5] rounded-xl p-5">
-                  <h3 className="font-display text-xl font-bold text-[#111111] mb-3">إدارة رسوم التوصيل لمحافظات اليمن</h3>
+                <form onSubmit={handleCreateAdmin} className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3">
+                  <h3 className="font-display text-xl font-bold flex items-center gap-2">
+                    <UserPlus className="h-5 w-5 text-[#C6A15B]" />
+                    <span>إنشاء حساب مدير جديد</span>
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={newAdminUser}
+                      onChange={(e) => setNewAdminUser(e.target.value)}
+                      placeholder="اسم المستخدم للمدير الجديد"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
+                    />
+                    <input
+                      type="email"
+                      value={newAdminEmail}
+                      onChange={(e) => setNewAdminEmail(e.target.value)}
+                      placeholder="البريد الإلكتروني"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
+                    />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      value={newAdminPass}
+                      onChange={(e) => setNewAdminPass(e.target.value)}
+                      placeholder="كلمة المرور (8 أحرف فأكثر)"
+                      className="px-3 py-2 text-xs bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/15 rounded-lg"
+                    />
+                  </div>
+                  <button type="submit" className="px-4 py-2 rounded-lg bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold">
+                    إضافة المدير
+                  </button>
+                </form>
+
+                <div className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5">
+                  <h3 className="font-display text-xl font-bold mb-3">إدارة رسوم التوصيل لمحافظات اليمن</h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {data.governorates.map((g) => (
-                      <div key={g.id} className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E2D7C5] flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#111111]">{g.name_ar}</span>
+                      <div key={g.id} className="p-3 rounded-xl bg-[#FAF7F2] dark:bg-[#1E1C1A] border border-[#E2D7C5] dark:border-white/10 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold">{g.name_ar}</span>
                         <input
                           type="number"
                           defaultValue={g.delivery_fee}
@@ -1063,7 +1127,7 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
                             setFeedback(`تم تحديث رسوم التوصيل لمحافظة ${g.name_ar}`);
                             onStorefrontRefresh();
                           }}
-                          className="w-20 px-2 py-1 text-xs bg-white border border-[#E2D7C5] rounded tabular-nums"
+                          className="w-20 px-2 py-1 text-xs bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/15 rounded tabular-nums"
                         />
                       </div>
                     ))}
@@ -1074,42 +1138,42 @@ export function AdminPortal({ open, onClose, onStorefrontRefresh }: AdminPortalP
 
             {data && tab === 'backups' && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3">
                   <Database className="h-6 w-6 text-[#C6A15B]" />
-                  <h3 className="font-display text-xl font-bold text-[#111111]">نسخة قاعدة البيانات الحية</h3>
-                  <p className="text-xs text-[#6B5B4E] leading-relaxed">
+                  <h3 className="font-display text-xl font-bold">نسخة قاعدة البيانات الحية</h3>
+                  <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 leading-relaxed">
                     تصدير فوري ومحمي لجميع المنتجات والتصنيفات والطلبات والعملاء والإعدادات بصيغة JSON.
                   </p>
                   <button
                     type="button"
                     onClick={() => downloadProtectedFile('/api/admin/backup/database', 'waqar-db-backup.json')}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#111111] text-[#FAF7F2] text-xs font-semibold"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold"
                   >
-                    <Download className="h-4 w-4 text-[#C6A15B]" />
+                    <Download className="h-4 w-4" />
                     <span>تنزيل نسخة قاعدة البيانات</span>
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3">
                   <Database className="h-6 w-6 text-[#C6A15B]" />
-                  <h3 className="font-display text-xl font-bold text-[#111111]">ملف MySQL جاهز لـ phpMyAdmin</h3>
-                  <p className="text-xs text-[#6B5B4E] leading-relaxed">
-                    ملف SQL الكامل بجميع الجداول الـ 13 والبيانات الأساسية لاستيراده مباشرة في InfinityFree.
+                  <h3 className="font-display text-xl font-bold">ملف MySQL جاهز لـ phpMyAdmin</h3>
+                  <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 leading-relaxed">
+                    ملف SQL الكامل بجميع الجداول والبيانات الأساسية لاستيراده مباشرة في InfinityFree.
                   </p>
                   <button
                     type="button"
                     onClick={() => downloadProtectedFile('/api/admin/backup/sql', 'waqar_database.sql')}
-                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#111111] text-[#FAF7F2] text-xs font-semibold"
+                    className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#111111] dark:bg-[#C6A15B] text-[#FAF7F2] dark:text-[#111111] text-xs font-semibold"
                   >
-                    <Download className="h-4 w-4 text-[#C6A15B]" />
+                    <Download className="h-4 w-4" />
                     <span>تنزيل waqar_database.sql</span>
                   </button>
                 </div>
 
-                <div className="bg-white border border-[#E2D7C5] rounded-xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#111111] border border-[#E2D7C5] dark:border-white/10 rounded-xl p-5 space-y-3">
                   <Download className="h-6 w-6 text-[#C6A15B]" />
-                  <h3 className="font-display text-xl font-bold text-[#111111]">حزمة InfinityFree النهائية</h3>
-                  <p className="text-xs text-[#6B5B4E] leading-relaxed">
+                  <h3 className="font-display text-xl font-bold">حزمة InfinityFree النهائية</h3>
+                  <p className="text-xs text-[#6B5B4E] dark:text-[#EFE8DC]/70 leading-relaxed">
                     ملف WAQAR-INFINITYFREE-FINAL.zip المتكامل (PHP PDO + MySQL + واجهة المتجر المبنية + .htaccess).
                   </p>
                   <button

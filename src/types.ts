@@ -1,4 +1,5 @@
-export type Lang = 'ar' | 'en';
+export type Lang = 'ar' | 'en' | 'fr';
+export type ThemeMode = 'light' | 'dark';
 
 export interface HeroSlide {
   image: string;

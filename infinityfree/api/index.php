@@ -739,6 +739,38 @@ try {
     }
 
     // 10. Admin Protected Endpoints
+    if ($method === 'POST' && $route === 'admin/admins') {
+        waqar_require_admin($pdo);
+        $b = waqar_body();
+        $username = trim((string)($b['username'] ?? ''));
+        $email = strtolower(trim((string)($b['email'] ?? '')));
+        $password = (string)($b['password'] ?? '');
+
+        if ($username === '' || strlen($password) < 8) {
+            waqar_json(['error' => 'اسم المستخدم وكلمة المرور (8 أحرف فأكثر) مطلوبان'], 400);
+        }
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            waqar_json(['error' => 'صيغة البريد الإلكتروني غير صحيحة'], 400);
+        }
+
+        $chk = $pdo->prepare('SELECT id FROM admins WHERE username = ? LIMIT 1');
+        $chk->execute([$username]);
+        if ($chk->fetch()) {
+            waqar_json(['error' => 'اسم مستخدم المدير مسجل مسبقاً'], 409);
+        }
+
+        $pdo->prepare('INSERT INTO admins (username, email, password_hash) VALUES (?, ?, ?)')
+            ->execute([$username, $email, password_hash($password, PASSWORD_DEFAULT)]);
+
+        waqar_json([
+            'admin' => [
+                'id' => (int)$pdo->lastInsertId(),
+                'username' => $username,
+                'email' => $email,
+            ],
+        ], 201);
+    }
+
     if ($method === 'GET' && $route === 'admin/dashboard') {
         waqar_require_admin($pdo);
         $totalSales = (float)$pdo->query("SELECT COALESCE(SUM(total), 0) FROM orders WHERE status != 'ملغي'")->fetchColumn();
