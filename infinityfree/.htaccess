@@ -1,0 +1,48 @@
+DirectoryIndex index.html index.php
+Options -Indexes
+
+# Fix accidental file download issues: enforce explicit MIME types
+<IfModule mod_mime.c>
+  AddType text/html .html .htm
+  AddType text/css .css
+  AddType application/javascript .js .mjs
+  AddType application/json .json
+  AddType image/jpeg .jpg .jpeg
+  AddType image/png .png
+  AddType image/webp .webp
+  AddType image/svg+xml .svg
+  AddType font/woff2 .woff2
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  <FilesMatch "\.(html|htm)$">
+    Header set Content-Type "text/html; charset=UTF-8"
+    Header unset Content-Disposition
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Block direct web access to sensitive internal directories and files
+  RewriteRule ^(config|includes|database|backups|logs)/ - [F,L]
+  RewriteRule ^(\.env|composer\.(json|lock)|README\.txt)$ - [F,L]
+
+  # Pass Authorization header to PHP (critical on Apache/InfinityFree)
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Route all API requests to PHP PDO router
+  RewriteRule ^api/(.*)$ api/index.php?route=$1 [QSA,L]
+
+  # Serve existing static files directly
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Fallback SPA routes to index.html
+  RewriteRule ^ index.html [L]
+</IfModule>

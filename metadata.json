@@ -1,0 +1,8 @@
+{
+  "name": "WAQAR | وَقَــــار",
+  "description": "متجر وَقَــــار للأزياء الرجالية الفاخرة والملابس السعودية في تعز مع التوصيل لجميع محافظات اليمن",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
